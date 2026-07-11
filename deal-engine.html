@@ -94,6 +94,7 @@
   <button class="ghost" id="btnDelete">Delete</button>
   <button class="ghost" id="btnExport">Export</button>
   <button class="ghost" id="btnImport">Import</button>
+  <button id="btnInstall" style="display:none;background:#fff;color:var(--accent);font-weight:700">Add to home screen</button>
   <input type="file" id="importFile" accept=".json" style="display:none">
 </header>
 <main>
@@ -274,6 +275,14 @@
 </div>
 </div>
 </main>
+
+<div id="installModal" style="display:none;position:fixed;inset:0;z-index:98;background:rgba(20,30,25,.55);align-items:center;justify-content:center;padding:20px">
+  <div style="background:#fff;border-radius:10px;padding:20px 22px;max-width:360px;font-size:14px;line-height:1.6">
+    <b style="font-size:16px">Add Deal Engine to your home screen</b>
+    <ol id="installSteps" style="margin:12px 0 4px;padding-left:20px"></ol>
+    <button onclick="document.getElementById('installModal').style.display='none'" style="margin-top:10px">Got it</button>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -723,6 +732,37 @@ $("importFile").addEventListener("change", e => {
   };
   rd.readAsText(file);
   e.target.value = "";
+});
+
+// ---- add to home screen ----
+// Android/Chrome exposes a real install API (beforeinstallprompt).
+// iOS has no API at all; the button shows Safari share-menu steps instead.
+let deferredInstall = null;
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isAndroid = /android/i.test(navigator.userAgent);
+if (!isStandalone && (isIOS || isAndroid)) $("btnInstall").style.display = "";
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstall = e;
+  if (!isStandalone) $("btnInstall").style.display = "";
+});
+window.addEventListener("appinstalled", () => {
+  $("btnInstall").style.display = "none";
+  deferredInstall = null;
+});
+$("btnInstall").addEventListener("click", async () => {
+  if (deferredInstall){
+    deferredInstall.prompt();
+    const choice = await deferredInstall.userChoice;
+    if (choice.outcome === "accepted") $("btnInstall").style.display = "none";
+    deferredInstall = null;
+    return;
+  }
+  $("installSteps").innerHTML = isIOS
+    ? "<li>Open this page in <b>Safari</b> (not inside another app's browser)</li><li>Tap the <b>Share</b> button (the square with the arrow pointing up)</li><li>Scroll down and tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li>"
+    : "<li>Tap the browser menu (<b>&#8942;</b> three dots, top right)</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b></li><li>Confirm</li>";
+  $("installModal").style.display = "flex";
 });
 
 // ---- self-test: open deal-engine.html?selftest=1 ----
