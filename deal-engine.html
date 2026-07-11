@@ -18,6 +18,7 @@
   header .spacer{flex:1}
   main{max-width:1280px;margin:0 auto;padding:18px 22px 60px}
   .grid{display:grid;grid-template-columns:minmax(340px,460px) 1fr;gap:18px;align-items:start}
+  .grid>div,.split>div{min-width:0}
   @media(max-width:980px){.grid{grid-template-columns:1fr}}
   .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
   .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 10px;font-weight:700}
@@ -53,11 +54,24 @@
   button:hover{filter:brightness(1.12)}
   button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45)}
   select#scenarioList{padding:5px;border-radius:5px;border:none;font-size:12.5px;max-width:180px}
-  .kv{display:flex;justify-content:space-between;padding:3px 0;font-size:13px}
+  .scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .scrollx table{min-width:max-content}
+  .kv{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:3px 0;font-size:13px}
   .kv .k{color:var(--muted)}
   .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media(max-width:760px){.split{grid-template-columns:1fr}}
   h3.small{font-size:12.5px;margin:12px 0 6px;color:var(--ink)}
+  @media(max-width:640px){
+    main{padding:12px 10px 40px}
+    header{padding:12px 14px;gap:8px}
+    header .spacer{flex-basis:100%;height:0}
+    #scenarioName{flex:1;min-width:110px}
+    .card{padding:12px 12px}
+    th,td{padding:4px 5px}
+    td input{width:58px}
+    td input[type=text]{width:82px}
+    .field{min-width:96px}
+  }
 </style>
 </head>
 <body>
@@ -133,14 +147,14 @@
 
   <div class="card">
     <h2>Financing scenarios</h2>
-    <table>
+    <div class="scrollx"><table>
       <thead><tr><th>Name</th><th>Down %</th><th>Rate %</th><th>Term yrs</th><th>Detail</th></tr></thead>
       <tbody>
         <tr><td><input type="text" id="f0Name" value="Conventional"></td><td><input type="number" id="f0Down" value="25"></td><td><input type="number" id="f0Rate" value="7.25" step="0.05"></td><td><input type="number" id="f0Term" value="30"></td><td style="text-align:center"><input type="radio" name="finSel" id="f0Sel" checked></td></tr>
         <tr><td><input type="text" id="f1Name" value="DSCR"></td><td><input type="number" id="f1Down" value="20"></td><td><input type="number" id="f1Rate" value="7.85" step="0.05"></td><td><input type="number" id="f1Term" value="30"></td><td style="text-align:center"><input type="radio" name="finSel" id="f1Sel"></td></tr>
         <tr><td><input type="text" id="f2Name" value="Big down"></td><td><input type="number" id="f2Down" value="35"></td><td><input type="number" id="f2Rate" value="7.00" step="0.05"></td><td><input type="number" id="f2Term" value="30"></td><td style="text-align:center"><input type="radio" name="finSel" id="f2Sel"></td></tr>
       </tbody>
-    </table>
+    </table></div>
     <div class="note">Rates are placeholders from your own lender quotes. Detail radio picks which scenario the breakdown panel uses.</div>
   </div>
 
@@ -160,7 +174,7 @@
 
   <div class="card">
     <h2>Short-term rental (Airbnb)</h2>
-    <table>
+    <div class="scrollx"><table>
       <thead><tr><th>Season</th><th>Nights</th><th>ADR $</th><th>Occ %</th><th>Peak</th></tr></thead>
       <tbody>
         <tr><td><input type="text" id="s0Name" value="Winter ski"></td><td><input type="number" id="s0Nights" value="105"></td><td><input type="number" id="s0Adr" value="250"></td><td><input type="number" id="s0Occ" value="55"></td><td style="text-align:center"><input type="checkbox" id="s0Peak" checked></td></tr>
@@ -168,7 +182,7 @@
         <tr><td><input type="text" id="s2Name" value="Summer"></td><td><input type="number" id="s2Nights" value="92"></td><td><input type="number" id="s2Adr" value="180"></td><td><input type="number" id="s2Occ" value="45"></td><td style="text-align:center"><input type="checkbox" id="s2Peak"></td></tr>
         <tr><td><input type="text" id="s3Name" value="Mud / off"></td><td><input type="number" id="s3Nights" value="133"></td><td><input type="number" id="s3Adr" value="130"></td><td><input type="number" id="s3Occ" value="20"></td><td style="text-align:center"><input type="checkbox" id="s3Peak"></td></tr>
       </tbody>
-    </table>
+    </table></div>
     <div id="seasonCheck" class="note"></div>
     <div class="row" style="margin-top:10px">
       <div class="field"><label>Mgmt / co-host %</label><input type="number" id="strMgmt" value="18"></div>
@@ -197,14 +211,14 @@
 
   <div class="card">
     <h2>Financing matrix</h2>
-    <table id="matrix">
+    <div class="scrollx"><table id="matrix">
       <thead><tr>
         <th>Scenario</th><th>P&amp;I /mo</th>
         <th>LTR capital</th><th>LTR cash /mo</th><th>LTR CoC</th><th>LTR</th>
         <th>STR capital</th><th>STR cash /mo</th><th>STR CoC</th><th>STR</th>
       </tr></thead>
       <tbody></tbody>
-    </table>
+    </table></div>
     <div class="note">Capital = down + closing + reserves (+ furnishing for STR). A capital FAIL means the deal does not fit your $ available, full stop.</div>
   </div>
 
@@ -215,10 +229,10 @@
       <div class="field"><label>ADR cut %</label><input type="number" id="stressAdrCut" value="10"></div>
       <div class="field"><label>LTR rent cut %</label><input type="number" id="stressRentCut" value="10"></div>
     </div>
-    <table id="stressMatrix">
+    <div class="scrollx"><table id="stressMatrix">
       <thead><tr><th>Scenario</th><th>LTR cash /mo</th><th>LTR</th><th>STR cash /mo</th><th>STR</th></tr></thead>
       <tbody></tbody>
-    </table>
+    </table></div>
     <div id="stressSummary" style="margin-top:8px"></div>
     <div class="note">Same property, worse year: every season loses occupancy points and nightly rate, and the long-term rent market softens too. A deal that only works in the good year is not a deal.</div>
   </div>
@@ -246,7 +260,7 @@
 
   <div class="card">
     <h2>Compare saved scenarios</h2>
-    <div style="overflow-x:auto"><table id="compareTable"><tbody></tbody></table></div>
+    <div class="scrollx"><table id="compareTable"><tbody></tbody></table></div>
     <div id="compareEmpty" class="note"></div>
   </div>
 
