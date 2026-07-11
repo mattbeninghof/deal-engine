@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deal Engine</title>
+<style>
+  :root{
+    --bg:#f6f7f5; --card:#ffffff; --ink:#1d2521; --muted:#5f6b64; --line:#dde3de;
+    --green:#1e7a45; --green-bg:#e3f2e9; --amber:#9a6a00; --amber-bg:#fdf3d7;
+    --red:#b3372e; --red-bg:#fbe7e4; --accent:#2c5545;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+  header{background:var(--accent);color:#fff;padding:14px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  header h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.3px}
+  header .sub{opacity:.75;font-size:12px}
+  header .spacer{flex:1}
+  main{max-width:1280px;margin:0 auto;padding:18px 22px 60px}
+  .grid{display:grid;grid-template-columns:minmax(340px,460px) 1fr;gap:18px;align-items:start}
+  @media(max-width:980px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 10px;font-weight:700}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .field{flex:1;min-width:110px}
+  .field label{display:block;font-size:11px;color:var(--muted);margin-bottom:2px;white-space:nowrap}
+  .field input,.field select{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;font-size:13px;background:#fff;color:var(--ink)}
+  .field input:focus,.field select:focus{outline:2px solid #9db8ac;border-color:var(--accent)}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+  th:first-child,td:first-child{text-align:left}
+  td input{width:76px;padding:4px 5px;border:1px solid var(--line);border-radius:4px;text-align:right;font-size:13px}
+  td input[type=text]{text-align:left;width:100px}
+  td input[type=checkbox],td input[type=radio]{width:auto}
+  .chip{display:inline-block;padding:2px 9px;border-radius:11px;font-size:11px;font-weight:700;letter-spacing:.4px}
+  .chip.pass{background:var(--green-bg);color:var(--green)}
+  .chip.warn{background:var(--amber-bg);color:var(--amber)}
+  .chip.fail{background:var(--red-bg);color:var(--red)}
+  #banner{border-radius:8px;padding:14px 18px;margin-bottom:16px;font-size:15px;border:1px solid var(--line)}
+  #banner.pass{background:var(--green-bg);border-color:#bcd9c8}
+  #banner.warn{background:var(--amber-bg);border-color:#e8d9a8}
+  #banner.fail{background:var(--red-bg);border-color:#eec4be}
+  #banner .big{font-size:17px;font-weight:700;margin-bottom:3px}
+  #warnings{list-style:none;padding:0;margin:0}
+  #warnings li{padding:6px 10px;margin-bottom:6px;border-radius:6px;background:var(--amber-bg);color:var(--amber);font-size:13px}
+  #warnings li.red{background:var(--red-bg);color:var(--red)}
+  .pos{color:var(--green);font-weight:600}
+  .neg{color:var(--red);font-weight:600}
+  .muted{color:var(--muted)}
+  .note{font-size:11.5px;color:var(--muted);margin-top:6px}
+  button{background:var(--accent);color:#fff;border:none;border-radius:5px;padding:6px 13px;font-size:12.5px;cursor:pointer}
+  button:hover{filter:brightness(1.12)}
+  button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45)}
+  select#scenarioList{padding:5px;border-radius:5px;border:none;font-size:12.5px;max-width:180px}
+  .kv{display:flex;justify-content:space-between;padding:3px 0;font-size:13px}
+  .kv .k{color:var(--muted)}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.split{grid-template-columns:1fr}}
+  h3.small{font-size:12.5px;margin:12px 0 6px;color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Deal Engine</h1>
+    <div class="sub">Rental property go/no-go &middot; VT / NH / ME &middot; cash flow only, appreciation never counts &middot; scenarios save to this browser only, Export is the backup</div>
+  </div>
+  <div class="spacer"></div>
+  <input type="text" id="scenarioName" placeholder="scenario name" style="padding:5px 8px;border-radius:5px;border:none;font-size:12.5px;width:150px">
+  <button id="btnSave">Save</button>
+  <select id="scenarioList"><option value="">saved scenarios...</option></select>
+  <button class="ghost" id="btnDelete">Delete</button>
+  <button class="ghost" id="btnExport">Export</button>
+  <button class="ghost" id="btnImport">Import</button>
+  <input type="file" id="importFile" accept=".json" style="display:none">
+</header>
+<main>
+<div class="grid">
+<div><!-- LEFT: inputs -->
+
+  <div class="card">
+    <h2>Property &amp; Capital</h2>
+    <div class="row">
+      <div class="field" style="flex:2"><label>Property label</label><input type="text" id="propName" value="Candidate 1"></div>
+      <div class="field"><label>Market</label>
+        <select id="market"><option>VT</option><option>NH</option><option>ME</option><option>Other</option></select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Purchase price $</label><input type="number" id="price" value="175000"></div>
+      <div class="field"><label>Capital available $</label><input type="number" id="capital" value="50000"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>STR legal status (verify with town)</label>
+        <select id="strLegal">
+          <option value="unknown">Unknown, not yet verified</option>
+          <option value="confirmed">Confirmed legal / registered</option>
+          <option value="prohibited">Prohibited or restricted</option>
+        </select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Closing costs %</label><input type="number" id="closingPct" value="3" step="0.5"></div>
+      <div class="field"><label>Reserve fund, months</label><input type="number" id="reserveMonths" value="6"></div>
+      <div class="field"><label>Property tax %/yr</label><input type="number" id="taxPct" value="1.9" step="0.1"></div>
+      <div class="field"><label>Maintenance %/yr</label><input type="number" id="maintPct" value="1.0" step="0.1"></div>
+    </div>
+    <div class="note">Tax and maintenance are % of purchase price per year. VT effective property tax runs high; verify the actual town rate.</div>
+  </div>
+
+  <div class="card">
+    <h2>Buy criteria</h2>
+    <div class="row">
+      <div class="field"><label>Min cash flow cushion $/yr</label><input type="number" id="minCushion" value="2400" step="100"></div>
+      <div class="field"><label>Min cash-on-cash % (0 = off)</label><input type="number" id="minCoC" value="0" step="0.5"></div>
+    </div>
+    <div class="note">The PASS line. Set these once with Brendan, before any listing is on the table, and let the tool hold you both to them.</div>
+  </div>
+
+  <div class="card">
+    <h2>Partnership: Matt + Brendan</h2>
+    <div class="row">
+      <div class="field"><label>Matt capital $</label><input type="number" id="mattCap" value="25000" step="1000"></div>
+      <div class="field"><label>Brendan capital $</label><input type="number" id="brendanCap" value="25000" step="1000"></div>
+      <div class="field"><label>Split rule</label>
+        <select id="splitRule">
+          <option value="proportional">Proportional to capital</option>
+          <option value="fifty">Fixed 50 / 50</option>
+        </select></div>
+    </div>
+    <div id="partnerOut"></div>
+    <div class="note">Terms on paper before money moves. Ownership follows capital unless you both choose otherwise, out loud.</div>
+  </div>
+
+  <div class="card">
+    <h2>Financing scenarios</h2>
+    <table>
+      <thead><tr><th>Name</th><th>Down %</th><th>Rate %</th><th>Term yrs</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td><input type="text" id="f0Name" value="Conventional"></td><td><input type="number" id="f0Down" value="25"></td><td><input type="number" id="f0Rate" value="7.25" step="0.05"></td><td><input type="number" id="f0Term" value="30"></td><td style="text-align:center"><input type="radio" name="finSel" id="f0Sel" checked></td></tr>
+        <tr><td><input type="text" id="f1Name" value="DSCR"></td><td><input type="number" id="f1Down" value="20"></td><td><input type="number" id="f1Rate" value="7.85" step="0.05"></td><td><input type="number" id="f1Term" value="30"></td><td style="text-align:center"><input type="radio" name="finSel" id="f1Sel"></td></tr>
+        <tr><td><input type="text" id="f2Name" value="Big down"></td><td><input type="number" id="f2Down" value="35"></td><td><input type="number" id="f2Rate" value="7.00" step="0.05"></td><td><input type="number" id="f2Term" value="30"></td><td style="text-align:center"><input type="radio" name="finSel" id="f2Sel"></td></tr>
+      </tbody>
+    </table>
+    <div class="note">Rates are placeholders from your own lender quotes. Detail radio picks which scenario the breakdown panel uses.</div>
+  </div>
+
+  <div class="card">
+    <h2>Long-term rental (the floor)</h2>
+    <div class="row">
+      <div class="field"><label>Monthly rent $</label><input type="number" id="rent" value="1500"></div>
+      <div class="field"><label>Vacancy %</label><input type="number" id="ltrVacancy" value="7"></div>
+      <div class="field"><label>Management %</label><input type="number" id="ltrMgmt" value="9"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Capex % of rent</label><input type="number" id="ltrCapex" value="8"></div>
+      <div class="field"><label>Insurance $/yr</label><input type="number" id="insLtr" value="1800"></div>
+    </div>
+    <div class="note">Tenant pays utilities. Rent comes from your own comps, not hope.</div>
+  </div>
+
+  <div class="card">
+    <h2>Short-term rental (Airbnb)</h2>
+    <table>
+      <thead><tr><th>Season</th><th>Nights</th><th>ADR $</th><th>Occ %</th><th>Peak</th></tr></thead>
+      <tbody>
+        <tr><td><input type="text" id="s0Name" value="Winter ski"></td><td><input type="number" id="s0Nights" value="105"></td><td><input type="number" id="s0Adr" value="250"></td><td><input type="number" id="s0Occ" value="55"></td><td style="text-align:center"><input type="checkbox" id="s0Peak" checked></td></tr>
+        <tr><td><input type="text" id="s1Name" value="Fall foliage"></td><td><input type="number" id="s1Nights" value="35"></td><td><input type="number" id="s1Adr" value="220"></td><td><input type="number" id="s1Occ" value="60"></td><td style="text-align:center"><input type="checkbox" id="s1Peak" checked></td></tr>
+        <tr><td><input type="text" id="s2Name" value="Summer"></td><td><input type="number" id="s2Nights" value="92"></td><td><input type="number" id="s2Adr" value="180"></td><td><input type="number" id="s2Occ" value="45"></td><td style="text-align:center"><input type="checkbox" id="s2Peak"></td></tr>
+        <tr><td><input type="text" id="s3Name" value="Mud / off"></td><td><input type="number" id="s3Nights" value="133"></td><td><input type="number" id="s3Adr" value="130"></td><td><input type="number" id="s3Occ" value="20"></td><td style="text-align:center"><input type="checkbox" id="s3Peak"></td></tr>
+      </tbody>
+    </table>
+    <div id="seasonCheck" class="note"></div>
+    <div class="row" style="margin-top:10px">
+      <div class="field"><label>Mgmt / co-host %</label><input type="number" id="strMgmt" value="18"></div>
+      <div class="field"><label>Platform fee %</label><input type="number" id="strPlatform" value="3"></div>
+      <div class="field"><label>Capex % of rev</label><input type="number" id="strCapex" value="8"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Utilities $/mo</label><input type="number" id="strUtil" value="350"></div>
+      <div class="field"><label>Supplies $/mo</label><input type="number" id="strSupplies" value="150"></div>
+      <div class="field"><label>STR insurance $/yr</label><input type="number" id="insStr" value="2600"></div>
+      <div class="field"><label>Furnishing $ (one-time)</label><input type="number" id="furnish" value="18000"></div>
+    </div>
+    <div class="note">Guest cleaning fees are assumed to pass through to the cleaner and cancel out. For a Maine coastal candidate, flip the Peak checkboxes to summer. ADR and occupancy come from your own AirDNA-style research per town.</div>
+  </div>
+
+</div>
+<div><!-- RIGHT: results -->
+
+  <div id="banner"><div class="big" id="bannerTitle"></div><div id="bannerBody"></div></div>
+
+  <div class="card">
+    <h2>Your number: max offer price</h2>
+    <div id="offerOut"></div>
+    <div class="note">Solved against the full model, buy criteria and stress test included. Walk in knowing this; the asking price is their problem.</div>
+  </div>
+
+  <div class="card">
+    <h2>Financing matrix</h2>
+    <table id="matrix">
+      <thead><tr>
+        <th>Scenario</th><th>P&amp;I /mo</th>
+        <th>LTR capital</th><th>LTR cash /mo</th><th>LTR CoC</th><th>LTR</th>
+        <th>STR capital</th><th>STR cash /mo</th><th>STR CoC</th><th>STR</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="note">Capital = down + closing + reserves (+ furnishing for STR). A capital FAIL means the deal does not fit your $ available, full stop.</div>
+  </div>
+
+  <div class="card">
+    <h2>Stress test: a normal bad year</h2>
+    <div class="row">
+      <div class="field"><label>Occupancy drop, pts</label><input type="number" id="stressOccDrop" value="10"></div>
+      <div class="field"><label>ADR cut %</label><input type="number" id="stressAdrCut" value="10"></div>
+      <div class="field"><label>LTR rent cut %</label><input type="number" id="stressRentCut" value="10"></div>
+    </div>
+    <table id="stressMatrix">
+      <thead><tr><th>Scenario</th><th>LTR cash /mo</th><th>LTR</th><th>STR cash /mo</th><th>STR</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div id="stressSummary" style="margin-top:8px"></div>
+    <div class="note">Same property, worse year: every season loses occupancy points and nightly rate, and the long-term rent market softens too. A deal that only works in the good year is not a deal.</div>
+  </div>
+
+  <div class="card">
+    <h2>Break-even nights <span class="muted" id="beFinName"></span></h2>
+    <div id="breakeven"></div>
+  </div>
+
+  <div class="split">
+    <div class="card">
+      <h2>LTR breakdown <span class="muted" id="ltrFinName"></span></h2>
+      <div id="ltrDetail"></div>
+    </div>
+    <div class="card">
+      <h2>STR breakdown <span class="muted" id="strFinName"></span></h2>
+      <div id="strDetail"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Flags</h2>
+    <ul id="warnings"></ul>
+  </div>
+
+  <div class="card">
+    <h2>Compare saved scenarios</h2>
+    <div style="overflow-x:auto"><table id="compareTable"><tbody></tbody></table></div>
+    <div id="compareEmpty" class="note"></div>
+  </div>
+
+</div>
+</div>
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+const usd = n => (n < 0 ? "-$" : "$") + Math.round(Math.abs(n)).toLocaleString("en-US");
+const pct = n => (isFinite(n) ? (n * 100).toFixed(1) : "0.0") + "%";
+const cls = n => n >= 0 ? "pos" : "neg";
+
+const INPUT_IDS = [
+  "propName","market","price","capital","strLegal","closingPct","reserveMonths","taxPct","maintPct",
+  "f0Name","f0Down","f0Rate","f0Term","f1Name","f1Down","f1Rate","f1Term","f2Name","f2Down","f2Rate","f2Term",
+  "rent","ltrVacancy","ltrMgmt","ltrCapex","insLtr",
+  "s0Name","s0Nights","s0Adr","s0Occ","s1Name","s1Nights","s1Adr","s1Occ",
+  "s2Name","s2Nights","s2Adr","s2Occ","s3Name","s3Nights","s3Adr","s3Occ",
+  "strMgmt","strPlatform","strCapex","strUtil","strSupplies","insStr","furnish",
+  "minCushion","minCoC","stressOccDrop","stressAdrCut","stressRentCut",
+  "mattCap","brendanCap","splitRule"
+];
+const CHECK_IDS = ["s0Peak","s1Peak","s2Peak","s3Peak"];
+
+function pmt(principal, annualRatePct, years){
+  if (principal <= 0 || years <= 0) return 0;
+  const r = annualRatePct / 100 / 12, n = years * 12;
+  if (r === 0) return principal / n;
+  return principal * r / (1 - Math.pow(1 + r, -n));
+}
+
+function buildState(getVal, getChk){
+  const nv = id => { const v = parseFloat(getVal(id)); return isFinite(v) ? v : 0; };
+  const s = { seasons: [], fins: [] };
+  for (let i = 0; i < 4; i++) s.seasons.push({
+    name: String(getVal("s"+i+"Name") || ""), nights: nv("s"+i+"Nights"),
+    adr: nv("s"+i+"Adr"), occ: nv("s"+i+"Occ") / 100, peak: getChk("s"+i+"Peak")
+  });
+  for (let i = 0; i < 3; i++) s.fins.push({
+    name: String(getVal("f"+i+"Name") || ""), down: nv("f"+i+"Down") / 100,
+    rate: nv("f"+i+"Rate"), term: nv("f"+i+"Term"), selected: getChk("f"+i+"Sel")
+  });
+  s.propName = String(getVal("propName") || ""); s.market = String(getVal("market") || "");
+  s.price = nv("price"); s.capital = nv("capital");
+  s.strLegal = String(getVal("strLegal") || "unknown");
+  s.closingPctRaw = nv("closingPct"); s.taxPctRaw = nv("taxPct"); s.maintPctRaw = nv("maintPct");
+  s.closing = s.price * s.closingPctRaw / 100;
+  s.reserveMonths = nv("reserveMonths");
+  s.tax = s.price * s.taxPctRaw / 100;
+  s.maint = s.price * s.maintPctRaw / 100;
+  s.rent = nv("rent"); s.ltrVac = nv("ltrVacancy") / 100;
+  s.ltrMgmt = nv("ltrMgmt") / 100; s.ltrCapex = nv("ltrCapex") / 100; s.insLtr = nv("insLtr");
+  s.strVarPct = (nv("strMgmt") + nv("strPlatform") + nv("strCapex")) / 100;
+  s.strUtil = nv("strUtil"); s.strSupplies = nv("strSupplies");
+  s.insStr = nv("insStr"); s.furnish = nv("furnish");
+  s.minCushion = nv("minCushion"); s.minCoC = nv("minCoC") / 100;
+  s.stress = { occ: nv("stressOccDrop"), adr: nv("stressAdrCut") / 100, rent: nv("stressRentCut") / 100 };
+  s.mattCap = nv("mattCap"); s.brendanCap = nv("brendanCap");
+  s.splitRule = String(getVal("splitRule") || "proportional");
+  return s;
+}
+function gather(){ return buildState(id => $(id).value, id => $(id).checked); }
+function stateFromSnapshot(o){ return buildState(id => o[id], id => !!o[id]); }
+
+function withPrice(s, P){
+  const t = JSON.parse(JSON.stringify(s));
+  t.price = P;
+  t.closing = P * s.closingPctRaw / 100;
+  t.tax = P * s.taxPctRaw / 100;
+  t.maint = P * s.maintPctRaw / 100;
+  return t;
+}
+function anyPass(st){
+  return combosOf(calc(st), st.strLegal === "confirmed").some(c => c.v.level === "pass");
+}
+function passesWithStress(st){
+  return anyPass(st) && anyPass(stressedState(st));
+}
+// Cash flow falls and capital rises monotonically with price, so binary search is valid.
+function solveMaxPrice(s, pred){
+  if (!pred(withPrice(s, 1000))) return 0;
+  let lo = 1000, hi = 2000000;
+  if (pred(withPrice(s, hi))) return hi;
+  while (hi - lo > 100){
+    const mid = (lo + hi) / 2;
+    if (pred(withPrice(s, mid))) lo = mid; else hi = mid;
+  }
+  return Math.floor(lo / 100) * 100;
+}
+function partnerShare(s){
+  const total = s.mattCap + s.brendanCap;
+  return s.splitRule === "fifty" ? 0.5 : (total > 0 ? s.mattCap / total : 0.5);
+}
+
+function stressedState(s){
+  const t = JSON.parse(JSON.stringify(s));
+  for (const se of t.seasons){
+    se.occ = Math.max(0, se.occ - s.stress.occ / 100);
+    se.adr = se.adr * (1 - s.stress.adr);
+  }
+  t.rent = s.rent * (1 - s.stress.rent);
+  return t;
+}
+
+function calc(s){
+  const r = { fins: [] };
+  // STR revenue plan
+  r.strRevenue = 0; r.bookedNights = 0; r.totalNights = 0;
+  r.peakRev = 0; r.peakBooked = 0; r.peakAvail = 0;
+  for (const se of s.seasons){
+    const booked = se.nights * se.occ, rev = booked * se.adr;
+    r.strRevenue += rev; r.bookedNights += booked; r.totalNights += se.nights;
+    if (se.peak){ r.peakRev += rev; r.peakBooked += booked; r.peakAvail += se.nights; }
+  }
+  r.blendedADR = r.bookedNights > 0 ? r.strRevenue / r.bookedNights : 0;
+  r.peakADR = r.peakBooked > 0 ? r.peakRev / r.peakBooked : 0;
+  // STR fixed operating costs (independent of bookings)
+  r.strFixedOp = s.tax + s.insStr + s.maint + (s.strUtil + s.strSupplies) * 12;
+  // LTR
+  r.ltrIncome = s.rent * 12 * (1 - s.ltrVac);
+  r.ltrOpex = r.ltrIncome * (s.ltrMgmt + s.ltrCapex) + s.maint + s.tax + s.insLtr;
+  r.ltrNOI = r.ltrIncome - r.ltrOpex;
+  r.capRate = s.price > 0 ? r.ltrNOI / s.price : 0;
+
+  for (const f of s.fins){
+    const down = s.price * f.down, loan = s.price - down;
+    const pi = pmt(loan, f.rate, f.term), ds = pi * 12;
+    const resL = s.reserveMonths * (pi + s.tax/12 + s.insLtr/12);
+    const resS = s.reserveMonths * (pi + s.tax/12 + s.insStr/12 + s.strUtil);
+    const capL = down + s.closing + resL;
+    const capS = down + s.closing + s.furnish + resS;
+    const cfL = r.ltrNOI - ds;
+    const cfS = r.strRevenue * (1 - s.strVarPct) - r.strFixedOp - ds;
+    const F = r.strFixedOp + ds; // annual cost STR must cover
+    const netBlended = r.blendedADR * (1 - s.strVarPct);
+    const netPeak = r.peakADR * (1 - s.strVarPct);
+    const cocL = capL > 0 ? cfL / capL : 0, cocS = capS > 0 ? cfS / capS : 0;
+    r.fins.push({
+      name: f.name, selected: f.selected, down, loan, pi, ds, resL, resS, capL, capS,
+      cfL, cfS, cocL, cocS,
+      annualCostSTR: F,
+      beTotal: netBlended > 0 ? F / netBlended : Infinity,
+      bePeak: netPeak > 0 ? F / netPeak : Infinity,
+      vL: verdict(capL, s.capital, cfL, cocL, s.minCushion, s.minCoC),
+      vS: verdict(capS, s.capital, cfS, cocS, s.minCushion, s.minCoC)
+    });
+  }
+  return r;
+}
+
+function verdict(capReq, capital, cf, coc, minCushion, minCoC){
+  if (capReq > capital) return { level:"fail", label:"NO CAPITAL", why:"needs " + usd(capReq) + ", short " + usd(capReq - capital) };
+  if (cf <= 0) return { level:"fail", label:"FAIL", why:"loses " + usd(-cf) + "/yr" };
+  if (cf < minCushion) return { level:"warn", label:"THIN", why:usd(cf) + "/yr is under your " + usd(minCushion) + " cushion" };
+  if (minCoC > 0 && coc < minCoC) return { level:"warn", label:"THIN", why:"cash-on-cash " + pct(coc) + " is under your " + pct(minCoC) + " floor" };
+  return { level:"pass", label:"PASS", why:usd(cf) + "/yr with reserves intact" };
+}
+
+function combosOf(r, strAllowed){
+  const combos = [];
+  for (const f of r.fins){
+    combos.push({ fin:f.name, strat:"LTR", v:f.vL, cf:f.cfL });
+    if (strAllowed) combos.push({ fin:f.name, strat:"STR", v:f.vS, cf:f.cfS });
+  }
+  return combos;
+}
+
+function chip(v){ return '<span class="chip ' + (v.level==="pass"?"pass":v.level==="warn"?"warn":"fail") + '" title="' + v.why + '">' + v.label + "</span>"; }
+
+function render(s, r){
+  const strAllowed = s.strLegal === "confirmed";
+  const strBlocked = s.strLegal === "prohibited";
+
+  // season sanity
+  $("seasonCheck").textContent = "Season nights total: " + r.totalNights +
+    (r.totalNights === 365 || r.totalNights === 366 ? " (full year)" : " (does not equal 365, check the split)");
+
+  // matrix
+  let rows = "";
+  for (const f of r.fins){
+    rows += "<tr><td>" + f.name + (f.selected ? ' <span class="muted">&#9679;</span>' : "") + "</td>"
+      + "<td>" + usd(f.pi) + "</td>"
+      + "<td>" + usd(f.capL) + "</td><td class='" + cls(f.cfL) + "'>" + usd(f.cfL/12) + "</td><td>" + pct(f.cocL) + "</td><td>" + chip(f.vL) + "</td>"
+      + "<td>" + usd(f.capS) + "</td><td class='" + cls(f.cfS) + "'>" + usd(f.cfS/12) + "</td><td>" + pct(f.cocS) + "</td><td>"
+      + (strBlocked ? '<span class="chip fail">BARRED</span>' : strAllowed ? chip(f.vS) : '<span class="chip warn" title="verify with the town before this counts">UNVERIFIED</span>')
+      + "</td></tr>";
+  }
+  $("matrix").querySelector("tbody").innerHTML = rows;
+
+  // banner: best viable combo. STR counts only when legal is confirmed.
+  const combos = combosOf(r, strAllowed);
+  const passes = combos.filter(c => c.v.level === "pass").sort((a,b) => b.cf - a.cf);
+  const thins  = combos.filter(c => c.v.level === "warn").sort((a,b) => b.cf - a.cf);
+  const banner = $("banner");
+  if (passes.length){
+    banner.className = "pass";
+    $("bannerTitle").textContent = "GO is on the table: " + passes[0].strat + " via " + passes[0].fin;
+    $("bannerBody").textContent = passes[0].strat + " under " + passes[0].fin + " financing clears capital and cash-flows "
+      + usd(passes[0].cf/12) + "/mo. " + passes.length + " of " + combos.length + " combinations pass."
+      + (strAllowed ? "" : " STR upside is excluded until legality is confirmed.");
+  } else if (thins.length){
+    banner.className = "warn";
+    $("bannerTitle").textContent = "BORDERLINE: nothing passes cleanly";
+    $("bannerBody").textContent = "Best combination is " + thins[0].strat + " via " + thins[0].fin + " at only "
+      + usd(thins[0].cf/12) + "/mo. One bad furnace eats that. Negotiate price down or walk.";
+  } else {
+    banner.className = "fail";
+    const capFails = combos.filter(c => c.v.label === "NO CAPITAL").length;
+    $("bannerTitle").textContent = "NO-GO at these numbers";
+    $("bannerBody").textContent = (capFails === combos.length
+      ? "Every combination fails on capital before cash flow even matters. This price point does not fit " + usd(s.capital) + "."
+      : "No financing and strategy combination produces positive cash flow with capital intact. The deal does not work; the model is doing its job.");
+  }
+
+  // selected financing detail
+  const f = r.fins.find(x => x.selected) || r.fins[0];
+  $("beFinName").textContent = "(" + f.name + ")";
+  $("ltrFinName").textContent = "(" + f.name + ")";
+  $("strFinName").textContent = "(" + f.name + ")";
+
+  // break-even
+  const beOcc = r.totalNights > 0 ? f.beTotal / r.totalNights : 0;
+  const peakOnly = f.bePeak <= r.peakAvail;
+  $("breakeven").innerHTML =
+    '<div class="kv"><span class="k">Annual cost to cover (fixed opex + debt service)</span><span>' + usd(f.annualCostSTR) + "</span></div>"
+    + '<div class="kv"><span class="k">Blended ADR net of variable costs</span><span>' + usd(r.blendedADR * (1 - s.strVarPct)) + "/night</span></div>"
+    + '<div class="kv"><span class="k">Break-even, blended</span><span><b>' + Math.ceil(f.beTotal) + " nights/yr</b> (" + pct(beOcc) + " occupancy)</span></div>"
+    + '<div class="kv"><span class="k">Your plan books</span><span>' + Math.round(r.bookedNights) + " nights/yr</span></div>"
+    + '<div class="kv"><span class="k">Peak-season-only break-even</span><span><b>' + Math.ceil(f.bePeak) + "</b> of " + r.peakAvail + " available peak nights</span></div>"
+    + '<div class="kv"><span class="k">Survives on peak season alone?</span><span class="' + (peakOnly ? "pos" : "neg") + '">'
+    + (peakOnly ? "YES, peak season alone can carry it" : "NO, needs " + Math.ceil(f.bePeak - r.peakAvail) + " more nights than peak season has") + "</span></div>"
+    + '<div class="note">Peak-only asks: if every non-peak night went empty, could peak bookings still cover the year? That is the resilience test for a seasonal market.</div>';
+
+  // LTR detail
+  const cfL = f.cfL;
+  $("ltrDetail").innerHTML =
+    kv("Gross rent (after " + pct(s.ltrVac) + " vacancy)", usd(r.ltrIncome) + "/yr")
+    + kv("Management + capex", "-" + usd(r.ltrIncome * (s.ltrMgmt + s.ltrCapex)))
+    + kv("Tax / insurance / maintenance", "-" + usd(s.tax + s.insLtr + s.maint))
+    + kv("NOI (cap rate " + pct(r.capRate) + ")", usd(r.ltrNOI))
+    + kv("Debt service", "-" + usd(f.ds))
+    + '<div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span class="k"><b>Cash flow</b></span><span class="' + cls(cfL) + '">' + usd(cfL) + "/yr (" + usd(cfL/12) + "/mo)</span></div>"
+    + kv("Capital in (down + closing + " + s.reserveMonths + "mo reserves)", usd(f.capL))
+    + kv("Cash-on-cash", pct(f.cocL))
+    + '<div class="note">This is the floor. If the STR bet fails or the town bans it, this line is what you own.</div>';
+
+  // STR detail
+  let seasonRows = "";
+  for (const se of s.seasons){
+    seasonRows += "<tr><td>" + se.name + (se.peak ? " &#9650;" : "") + "</td><td>" + se.nights + "</td><td>" + usd(se.adr)
+      + "</td><td>" + Math.round(se.occ*100) + "%</td><td>" + usd(se.nights * se.occ * se.adr) + "</td></tr>";
+  }
+  const cfS = f.cfS;
+  $("strDetail").innerHTML =
+    '<table style="margin-bottom:8px"><thead><tr><th>Season</th><th>Nights</th><th>ADR</th><th>Occ</th><th>Revenue</th></tr></thead><tbody>'
+    + seasonRows + "</tbody></table>"
+    + kv("Gross revenue (" + Math.round(r.bookedNights) + " booked nights)", usd(r.strRevenue) + "/yr")
+    + kv("Variable costs (" + pct(s.strVarPct) + " of revenue)", "-" + usd(r.strRevenue * s.strVarPct))
+    + kv("Fixed opex (tax, ins, util, supplies, maint)", "-" + usd(r.strFixedOp))
+    + kv("Debt service", "-" + usd(f.ds))
+    + '<div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span class="k"><b>Cash flow</b></span><span class="' + cls(cfS) + '">' + usd(cfS) + "/yr (" + usd(cfS/12) + "/mo)</span></div>"
+    + kv("Capital in (adds " + usd(s.furnish) + " furnishing)", usd(f.capS))
+    + kv("Cash-on-cash", pct(f.cocS))
+    + kv("STR premium over LTR floor", '<span class="' + cls(cfS - cfL) + '">' + usd((cfS - cfL)/12) + "/mo</span>");
+
+  // flags
+  const warns = [];
+  if (strBlocked) warns.push({ red:true, t:"STR is prohibited in this town. Airbnb numbers are decoration; the LTR column is the whole deal." });
+  else if (!strAllowed) warns.push({ red:false, t:"STR legality unverified. Every STR number above is provisional until the town confirms it in writing. Do not buy on unverified STR income." });
+  const anyLtrPass = r.fins.some(x => x.vL.level !== "fail");
+  const anyStrPass = strAllowed && r.fins.some(x => x.vS.level === "pass");
+  if (anyStrPass && !anyLtrPass) warns.push({ red:true, t:"STR-dependent deal: it only works as an Airbnb. If rules change or bookings soften, there is no fallback. That is a fragile position for a first property." });
+  if (s.reserveMonths < 6) warns.push({ red:false, t:"Reserves under 6 months. In a seasonal market a bad mud season plus one repair can outrun a thin reserve." });
+  const capShortAll = r.fins.every(x => x.capS > s.capital);
+  if (capShortAll && !r.fins.every(x => x.capL > s.capital)) warns.push({ red:false, t:"Capital covers LTR but not STR (furnishing + bigger reserves push it over). Consider buying as LTR now, converting to STR after cash builds." });
+  if (r.totalNights !== 365 && r.totalNights !== 366) warns.push({ red:false, t:"Season nights sum to " + r.totalNights + ", not 365. Fix the split or the annual numbers are off." });
+  $("warnings").innerHTML = warns.length
+    ? warns.map(w => "<li" + (w.red ? ' class="red"' : "") + ">" + w.t + "</li>").join("")
+    : '<li style="background:var(--green-bg);color:var(--green)">No structural flags at these inputs. The numbers still only mean what your research behind them means.</li>';
+}
+
+function kv(k, v){ return '<div class="kv"><span class="k">' + k + "</span><span>" + v + "</span></div>"; }
+
+function renderStress(s, r){
+  const strAllowed = s.strLegal === "confirmed", strBlocked = s.strLegal === "prohibited";
+  const rs = calc(stressedState(s));
+  let rows = "";
+  for (const f of rs.fins){
+    rows += "<tr><td>" + f.name + "</td><td class='" + cls(f.cfL) + "'>" + usd(f.cfL/12) + "</td><td>" + chip(f.vL) + "</td>"
+      + "<td class='" + cls(f.cfS) + "'>" + usd(f.cfS/12) + "</td><td>"
+      + (strBlocked ? '<span class="chip fail">BARRED</span>' : strAllowed ? chip(f.vS) : '<span class="chip warn" title="verify with the town before this counts">UNVERIFIED</span>')
+      + "</td></tr>";
+  }
+  $("stressMatrix").querySelector("tbody").innerHTML = rows;
+  const before = combosOf(r, strAllowed).filter(c => c.v.level === "pass");
+  const after = combosOf(rs, strAllowed).filter(c => c.v.level === "pass").sort((a,b) => b.cf - a.cf);
+  let msg;
+  if (!before.length){
+    msg = '<span class="muted">Nothing passes even before stress, so there is nothing to survive.</span>';
+  } else if (after.length){
+    msg = '<span class="pos">SURVIVES: ' + after[0].strat + " via " + after[0].fin + " still clears your criteria at "
+      + usd(after[0].cf/12) + "/mo in the bad year.</span>";
+  } else {
+    msg = '<span class="neg">DOES NOT SURVIVE: every passing combination flips in a normal bad year. The margin above is weather, not strength.</span>';
+  }
+  const fSel = rs.fins.find(x => x.selected) || rs.fins[0];
+  msg += '<div class="kv" style="margin-top:6px"><span class="k">Break-even under stress (' + fSel.name + ')</span><span>'
+    + (isFinite(fSel.beTotal) ? Math.ceil(fSel.beTotal) + " nights/yr, stressed plan books " + Math.round(rs.bookedNights) : "n/a") + "</span></div>";
+  $("stressSummary").innerHTML = msg;
+}
+
+function renderOffer(s){
+  const maxPass = solveMaxPrice(s, anyPass);
+  const maxStress = solveMaxPrice(s, passesWithStress);
+  const strNote = s.strLegal === "confirmed" ? "" : " (STR excluded until confirmed)";
+  let html;
+  if (maxPass <= 0){
+    html = '<div class="kv"><span class="k">Max workable price</span><span class="neg">none' + strNote + '</span></div>'
+      + '<div class="note">No price passes with these income numbers. The problem is not the price, it is the rent, the ADR, or the capital.</div>';
+  } else {
+    const delta = s.price - maxStress;
+    html = kv("Max price that passes your criteria" + strNote, usd(maxPass))
+      + kv("Max price that also survives a bad year", maxStress > 0 ? "<b>" + usd(maxStress) + "</b>" : '<span class="neg">none</span>')
+      + kv("Price entered above", usd(s.price));
+    if (maxStress > 0){
+      html += '<div class="kv"><span class="k">Verdict on the entered price</span><span class="' + (delta > 0 ? "neg" : "pos") + '">'
+        + (delta > 0 ? usd(delta) + " above your number" : usd(-delta) + " of room under your number") + "</span></div>";
+    }
+  }
+  $("offerOut").innerHTML = html;
+}
+
+function renderPartners(s, r){
+  const total = s.mattCap + s.brendanCap;
+  const shareM = partnerShare(s);
+  const f = r.fins.find(x => x.selected) || r.fins[0];
+  const idx = r.fins.indexOf(f);
+  const fs = calc(stressedState(s)).fins[idx];
+  const pair = (v) => "Matt " + usd(v * shareM) + " / Brendan " + usd(v * (1 - shareM));
+  let html = kv("Combined capital", usd(total))
+    + kv("Ownership", "Matt " + pct(shareM) + " / Brendan " + pct(1 - shareM))
+    + kv("Capital call, LTR (" + f.name + ")", pair(f.capL))
+    + kv("Capital call, STR (" + f.name + ")", pair(f.capS))
+    + kv("Good-year cash flow /mo, LTR", pair(f.cfL / 12))
+    + kv("Good-year cash flow /mo, STR", pair(f.cfS / 12))
+    + kv("Bad-year burn /mo, LTR", fs.cfL < 0 ? pair(-fs.cfL / 12) + " to cover" : "still positive")
+    + kv("Bad-year burn /mo, STR", fs.cfS < 0 ? pair(-fs.cfS / 12) + " to cover" : "still positive");
+  if (Math.abs(total - s.capital) > 1)
+    html += '<div class="note" style="color:var(--amber)">Partner capital sums to ' + usd(total) + ' but Capital available says ' + usd(s.capital) + '. Sync them or the capital gate is lying to one of you.</div>';
+  if (s.splitRule === "fifty" && Math.abs(s.mattCap - s.brendanCap) > 1)
+    html += '<div class="note" style="color:var(--amber)">50/50 split with unequal capital is a gift from one brother to the other. Fine, but name it out loud.</div>';
+  $("partnerOut").innerHTML = html;
+}
+
+function renderCompare(){
+  const store = loadStore(), keys = Object.keys(store).sort();
+  const tbl = $("compareTable");
+  if (!keys.length){
+    tbl.innerHTML = "";
+    $("compareEmpty").textContent = "Save scenarios (one per candidate property) and they line up here.";
+    return;
+  }
+  $("compareEmpty").textContent = keys.length < 2 ? "One saved. Save a second candidate to make this a comparison." : "";
+  let html = "<thead><tr><th>Scenario</th><th>Verdict</th><th>Best combo</th><th>Cash /mo</th><th>CoC</th><th>BE nights</th><th>Capital in</th><th>Max offer</th><th>Stress</th></tr></thead><tbody>";
+  for (const k of keys){
+    let s;
+    try { s = stateFromSnapshot(store[k]); } catch(e){ continue; }
+    const r = calc(s), strAllowed = s.strLegal === "confirmed";
+    const combos = combosOf(r, strAllowed);
+    const passes = combos.filter(c => c.v.level === "pass").sort((a,b) => b.cf - a.cf);
+    const thins = combos.filter(c => c.v.level === "warn").sort((a,b) => b.cf - a.cf);
+    const best = passes[0] || thins[0] || combos.slice().sort((a,b) => b.cf - a.cf)[0];
+    const v = passes.length ? '<span class="chip pass">GO</span>' : thins.length ? '<span class="chip warn">THIN</span>' : '<span class="chip fail">NO-GO</span>';
+    const fin = r.fins.find(x => x.name === best.fin) || r.fins[0];
+    const cap = best.strat === "LTR" ? fin.capL : fin.capS;
+    const coc = best.strat === "LTR" ? fin.cocL : fin.cocS;
+    const survives = passes.length ? (anyPass(stressedState(s)) ? '<span class="pos">survives</span>' : '<span class="neg">flips</span>') : '<span class="muted">n/a</span>';
+    const maxOffer = solveMaxPrice(s, passesWithStress);
+    html += "<tr><td><b>" + k + "</b><br><span class='muted'>" + s.market + " &middot; " + usd(s.price) + "</span></td>"
+      + "<td>" + v + "</td><td>" + best.strat + " / " + best.fin + "</td>"
+      + "<td class='" + cls(best.cf) + "'>" + usd(best.cf / 12) + "</td><td>" + pct(coc) + "</td>"
+      + "<td>" + (isFinite(fin.beTotal) ? Math.ceil(fin.beTotal) : "n/a") + "</td><td>" + usd(cap) + "</td>"
+      + "<td>" + (maxOffer > 0 ? usd(maxOffer) : '<span class="neg">none</span>') + "</td><td>" + survives + "</td></tr>";
+  }
+  tbl.innerHTML = html + "</tbody>";
+}
+
+function recalc(){
+  const s = gather();
+  const r = calc(s);
+  render(s, r);
+  renderStress(s, r);
+  renderOffer(s);
+  renderPartners(s, r);
+}
+
+// ---- scenario persistence ----
+const STORE = "dealEngineScenarios";
+function loadStore(){ try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch(e){ return {}; } }
+function saveStore(o){ localStorage.setItem(STORE, JSON.stringify(o)); }
+function snapshot(){
+  const o = {};
+  for (const id of INPUT_IDS) o[id] = $(id).value;
+  for (const id of CHECK_IDS) o[id] = $(id).checked;
+  return o;
+}
+function restore(o){
+  for (const id of INPUT_IDS) if (id in o) $(id).value = o[id];
+  for (const id of CHECK_IDS) if (id in o) $(id).checked = !!o[id];
+  recalc();
+}
+function refreshList(){
+  const o = loadStore(), sel = $("scenarioList");
+  sel.innerHTML = '<option value="">saved scenarios...</option>';
+  for (const k of Object.keys(o).sort()){
+    const op = document.createElement("option"); op.value = k; op.textContent = k; sel.appendChild(op);
+  }
+  renderCompare();
+}
+$("btnSave").addEventListener("click", () => {
+  const name = $("scenarioName").value.trim() || $("propName").value.trim() || "unnamed";
+  const o = loadStore(); o[name] = snapshot(); saveStore(o); refreshList();
+  $("scenarioList").value = name; $("scenarioName").value = name;
+});
+$("scenarioList").addEventListener("change", e => {
+  const o = loadStore();
+  if (e.target.value && o[e.target.value]){ restore(o[e.target.value]); $("scenarioName").value = e.target.value; }
+});
+$("btnDelete").addEventListener("click", () => {
+  const k = $("scenarioList").value; if (!k) return;
+  const o = loadStore(); delete o[k]; saveStore(o); refreshList();
+});
+$("btnExport").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(loadStore(), null, 2)], { type:"application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "deal-engine-scenarios.json"; a.click();
+  URL.revokeObjectURL(a.href);
+});
+$("btnImport").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", e => {
+  const file = e.target.files[0]; if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const incoming = JSON.parse(rd.result);
+      const o = loadStore();
+      Object.assign(o, incoming); saveStore(o); refreshList();
+    } catch(err){ alert("Not a valid scenarios JSON file."); }
+  };
+  rd.readAsText(file);
+  e.target.value = "";
+});
+
+// ---- self-test: open deal-engine.html?selftest=1 ----
+// Recomputes the model from independent arithmetic at canonical inputs.
+// If a future edit breaks the math, this catches it before a deal decision does.
+function approx(a, b, tol){ return Math.abs(a - b) <= (tol === undefined ? 0.5 : tol); }
+function runSelfTest(){
+  const saved = snapshot();
+  const canon = {
+    price:175000, capital:50000, closingPct:3, reserveMonths:6, taxPct:1.9, maintPct:1,
+    rent:1500, ltrVacancy:7, ltrMgmt:9, ltrCapex:8, insLtr:1800,
+    strMgmt:18, strPlatform:3, strCapex:8, strUtil:350, strSupplies:150, insStr:2600, furnish:18000,
+    minCushion:2400, minCoC:0, stressOccDrop:10, stressAdrCut:10, stressRentCut:10,
+    mattCap:30000, brendanCap:20000,
+    f0Down:25, f0Rate:7.25, f0Term:30, f1Down:20, f1Rate:7.85, f1Term:30, f2Down:35, f2Rate:7, f2Term:30,
+    s0Nights:105, s0Adr:250, s0Occ:55, s1Nights:35, s1Adr:220, s1Occ:60,
+    s2Nights:92, s2Adr:180, s2Occ:45, s3Nights:133, s3Adr:130, s3Occ:20
+  };
+  for (const k in canon) $(k).value = canon[k];
+  $("s0Peak").checked = true; $("s1Peak").checked = true;
+  $("s2Peak").checked = false; $("s3Peak").checked = false;
+  $("strLegal").value = "unknown";
+  $("splitRule").value = "proportional";
+
+  const T = [];
+  const t = (name, ok) => T.push({ name, ok });
+  const s = gather(), c = calc(s);
+  const mr = 0.0725 / 12, expPI = 131250 * mr / (1 - Math.pow(1 + mr, -360));
+  const rev = 105*.55*250 + 35*.6*220 + 92*.45*180 + 133*.2*130;
+  const nights = 105*.55 + 35*.6 + 92*.45 + 133*.2;
+  const noi = 16740 - (16740*0.17 + 1750 + 3325 + 1800);
+  const fixedOp = 3325 + 2600 + 1750 + (350 + 150) * 12;
+
+  t("mortgage payment", approx(c.fins[0].pi, expPI, 0.01));
+  t("STR gross revenue", approx(c.strRevenue, rev, 0.01));
+  t("booked nights", approx(c.bookedNights, nights, 0.01));
+  t("LTR income", approx(c.ltrIncome, 16740, 0.01));
+  t("LTR NOI", approx(c.ltrNOI, noi, 0.01));
+  t("LTR cash flow", approx(c.fins[0].cfL, noi - expPI*12, 0.1));
+  t("STR fixed opex", approx(c.strFixedOp, fixedOp, 0.01));
+  t("STR cash flow", approx(c.fins[0].cfS, rev*0.71 - fixedOp - expPI*12, 0.1));
+  t("break-even nights", approx(c.fins[0].beTotal, (fixedOp + expPI*12) / ((rev/nights)*0.71), 0.05));
+  t("LTR capital", approx(c.fins[0].capL, 43750 + 5250 + 6*(expPI + 3325/12 + 1800/12), 0.1));
+  t("STR capital", approx(c.fins[0].capS, 43750 + 5250 + 18000 + 6*(expPI + 3325/12 + 2600/12 + 350), 0.1));
+  t("conventional fails on capital", c.fins[0].vL.label === "NO CAPITAL");
+  t("DSCR LTR fits capital", c.fins[1].capL < 50000);
+  t("peak nights available", approx(c.peakAvail, 140, 0.01));
+  t("verdict THIN under cushion", verdict(0, 50000, 2399, 0.1, 2400, 0).label === "THIN");
+  t("verdict PASS at cushion", verdict(0, 50000, 2400, 0.1, 2400, 0).label === "PASS");
+  t("verdict respects CoC floor", verdict(0, 50000, 5000, 0.05, 2400, 0.08).label === "THIN");
+  t("verdict FAIL on losses", verdict(0, 50000, -100, 0, 2400, 0).label === "FAIL");
+  const st = stressedState(s);
+  t("stress drops occupancy 10pts", approx(st.seasons[0].occ, 0.45, 1e-9));
+  t("stress cuts ADR 10%", approx(st.seasons[0].adr, 225, 1e-9));
+  t("stress cuts rent 10%", approx(st.rent, 1350, 1e-9));
+  const cs = calc(st);
+  t("stress lowers STR cash flow", cs.fins[0].cfS < c.fins[0].cfS);
+  t("stress lowers LTR cash flow", cs.fins[0].cfL < c.fins[0].cfL);
+
+  const wp = withPrice(s, 100000);
+  t("withPrice scales tax", approx(wp.tax, 1900, 0.01));
+  t("withPrice scales closing", approx(wp.closing, 3000, 0.01));
+  t("withPrice scales maintenance", approx(wp.maint, 1000, 0.01));
+
+  const s2 = stateFromSnapshot(snapshot());
+  t("snapshot roundtrip price", s2.price === s.price);
+  t("snapshot roundtrip revenue", approx(calc(s2).strRevenue, c.strRevenue, 0.01));
+
+  const mp = solveMaxPrice(s, anyPass);
+  t("max offer exists", mp > 0);
+  t("max offer is the boundary", anyPass(withPrice(s, mp)) && !anyPass(withPrice(s, mp + 1000)));
+
+  t("partner split proportional", approx(partnerShare(s), 0.6, 1e-9));
+  $("splitRule").value = "fifty";
+  t("partner split fifty", approx(partnerShare(gather()), 0.5, 1e-9));
+
+  restore(saved);
+  const fails = T.filter(x => !x.ok);
+  const box = document.createElement("div");
+  box.id = "selftestBox";
+  box.style.cssText = "position:fixed;top:20px;right:20px;z-index:99;background:#fff;border:2px solid "
+    + (fails.length ? "#b3372e" : "#1e7a45")
+    + ";border-radius:8px;padding:14px 18px;max-width:340px;box-shadow:0 4px 18px rgba(0,0,0,.18);font-size:13px";
+  box.innerHTML = "<b>Self-test: " + (T.length - fails.length) + "/" + T.length + " passed</b><br>"
+    + (fails.length ? fails.map(f => "&#10007; " + f.name).join("<br>") : "All checks green. The math is intact.")
+    + '<br><button style="margin-top:8px" onclick="this.parentNode.remove()">Close</button>';
+  document.body.appendChild(box);
+  return { passed: T.length - fails.length, total: T.length, failures: fails.map(f => f.name) };
+}
+
+document.addEventListener("input", recalc);
+document.addEventListener("change", recalc);
+refreshList();
+recalc();
+if (new URLSearchParams(location.search).has("selftest")) setTimeout(runSelfTest, 60);
+</script>
+</body>
+</html>
