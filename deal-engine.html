@@ -759,8 +759,11 @@ $("btnInstall").addEventListener("click", async () => {
     deferredInstall = null;
     return;
   }
+  const isIOSChrome = /CriOS/i.test(navigator.userAgent);
   $("installSteps").innerHTML = isIOS
-    ? "<li>Open this page in <b>Safari</b> (not inside another app's browser)</li><li>Tap the <b>Share</b> button (the square with the arrow pointing up)</li><li>Scroll down and tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li>"
+    ? (isIOSChrome
+      ? "<li>Tap the <b>Share</b> button (the square with the arrow, next to the address bar)</li><li>Scroll down and tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li>"
+      : "<li>If this page opened inside another app, open it in <b>Safari</b> or <b>Chrome</b> first</li><li>Tap the <b>Share</b> button (the square with the arrow pointing up)</li><li>Scroll down and tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li>")
     : "<li>Tap the browser menu (<b>&#8942;</b> three dots, top right)</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b></li><li>Confirm</li>";
   $("installModal").style.display = "flex";
 });
